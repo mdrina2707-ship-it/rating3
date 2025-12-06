@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Рейтинг учащихся</title>
+<script src="https://cdn.jsdelivr.net/npm/@joeattardi/emoji-button@4.6.2/dist/index.min.js"></script>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background:#ffe6f0;
+  padding:10px;
+  margin:0;
+}
+h2 {
+  color:#ff3399;
+  text-align:center;
+  margin-bottom:10px;
+}
+select {
+  padding:5px;
+  font-size:1em;
+  margin-bottom:10px;
+}
+
+.card {
+  background:#fff0f5;
+  border-radius:10px;
+  padding:10px;
+  margin-bottom:10px;
+  box-shadow:0 2px 5px rgba(0,0,0,0.1);
+}
+.card h3 {
+  margin:0;
+  color:#ff3399;
+  cursor:pointer;
+}
+.card .score {
+  font-size:1.2em;
+  margin:5px 0;
+}
+.card .buttons button {
+  padding:5px 8px;
+  margin:2px;
+  border:none;
+  border-radius:5px;
+  background:#ff99cc;
+  color:white;
+  cursor:pointer;
+}
+.card .buttons button:hover { background:#ff66aa; }
+.card .emoji {
+  font-size:1.5em;
+  cursor:pointer;
+  margin-top:5px;
+}
+.leader { background:#ffccff; }
+
+</style>
+</head>
+<body>
+
+<h2>Рейтинг учащихся</h2>
+<label>Выберите кабинет:
+<select id="userSelect">
+<option value="">--Выберите--</option>
+<option value="karina">Карина Мансурова</option>
+<option value="sofiya">Виноградова Софья</option>
+</select>
+</label>
+
+<div id="cardsContainer"></div>
+
+<script>
+let students = [
+"Абдурашитов Иван","Андриянов Илья","Белолипецкий Алексей",
+"Бурьян Мария","Быстров Роман","Велиженко Маргарита",
+"Виноградова Софья","Волков Стэфан","Голованова Татьяна",
+"Гребнев Александр","Гунько Егор","Дунаев Иван",
+"Колбунов Иван","Кузнецов Владимир","Кумец Полина",
+"Мансурова Карина","Осовский Илья","Пашев Глеб",
+"Рохин Руслан","Тали Александр","Тимофеев Андрей",
+"Шляхтенко Богдан","Щербак Иван","Яковенко Ярослав",
+"Яновский Константин"
+];
+
+let currentUser="";
+let rating=[];
+let picker;
+let currentEmojiStudent="";
+
+document.addEventListener('DOMContentLoaded', function() {
+picker = new EmojiButton();
+picker.on('emoji', emoji => {
+    const student = rating.find(s=>s.name===currentEmojiStudent);
+    student.emoji = emoji;
+    saveRating();
+    renderCards();
+});
+});
+
+document.getElementById("userSelect").addEventListener("change", function(){
+currentUser = this.value;
+loadRating();
+renderCards();
+});
+
+function loadRating(){
+let saved = localStorage.getItem(`rating_${currentUser}`);
+if(saved){
+    rating = JSON.parse(saved);
+}else{
+    rating = students.map(name=>({name:name, score:0, comment:"", emoji:"", commentsHistory:[]}));
+}
+}
+
+function saveRating(){
+if(currentUser){
+    localStorage.setItem(`rating_${currentUser}`, JSON.stringify(rating));
+}
+}
+
+function changeScore(name, delta){
+const student = rating.find(s=>s.name===name);
+if(student){
+    let reason = prompt(`Вы ставите ${delta>0?"+":""}${delta} балл(ов) для ${name}. Укажите комментарий:`);
+    student.score+=delta;
+    student.comment = reason?reason:"";
+    saveRating();
+    renderCards();
+}
+}
+
+function openEmojiPicker(name){
+currentEmojiStudent = name;
+picker.togglePicker(document.body);
+}
+
+function goToComments(name){
+if(!currentUser){ alert("Выберите кабинет!"); return; }
+localStorage.setItem("currentCommentStudent", JSON.stringify({user:currentUser, student:name}));
+window.location.href="comments.html";
+}
+
+function renderCards(){
+const container = document.getElementById("cardsContainer");
+container.innerHTML="";
+if(!currentUser) return;
+rating.sort((a,b)=>b.score-a.score);
+rating.forEach((student,index)=>{
+    const card = document.createElement("div");
+    card.className="card";
+    if(index===0) card.classList.add("leader");
+    card.innerHTML = `
+      <h3 onclick="goToComments('${student.name}')">${index+1}. ${student.name}</h3>
+      <div class="score">Баллы: ${student.score}</div>
+      <div class="buttons">
+        <button onclick="changeScore('${student.name}',2)">+2</button>
+        <button onclick="changeScore('${student.name}',1)">+1</button>
+        <button onclick="changeScore('${student.name}',-1)">-1</button>
+        <button onclick="changeScore('${student.name}',-2)">-2</button>
+</div>
+      <div class="emoji" onclick="openEmojiPicker('${student.name}')">${student.emoji?student.emoji:"😀"}</div>
+      <div class="comment">${student.comment}</div>
+    `;
+    container.appendChild(card);
+});
+}
+</script>
+</body>
+</html>

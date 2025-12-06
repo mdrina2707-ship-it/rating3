@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Комментарии ученика</title>
+<style>
+body{font-family:Arial,sans-serif;background:#ffe6f0;padding:10px;margin:0;}
+h2{color:#ff3399;text-align:center;}
+textarea{width:95%;height:100px;margin:10px auto;display:block;font-size:1em;}
+button{padding:8px 12px;margin:5px; border:none;border-radius:5px;background:#ff99cc;color:white;cursor:pointer;font-size:1em;}
+button:hover{background:#ff66aa;}
+ul{list-style:none;padding:0;width:95%;margin:auto;}
+li{margin-bottom:8px;padding:5px;background:#fff0f5;border-radius:5px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;}
+li span{flex:1;}
+</style>
+</head>
+<body>
+
+<h2 id="studentNameTitle"></h2>
+<textarea id="commentText" placeholder="Напишите комментарий..."></textarea><br>
+<button id="addCommentBtn">Добавить комментарий</button>
+<h3>История комментариев:</h3>
+<ul id="commentHistory"></ul>
+<button onclick="goBack()">Назад к рейтингу</button>
+
+<script>
+let currentData = JSON.parse(localStorage.getItem("currentCommentStudent"));
+if(!currentData){ alert("Ошибка: не выбран ученик."); window.location.href="index.html"; }
+
+const user = currentData.user;
+const studentName = currentData.student;
+document.getElementById("studentNameTitle").innerText = Комментарии для ${studentName};
+
+let rating = JSON.parse(localStorage.getItem(`rating_${user}`)) || [];
+let student = rating.find(s=>s.name===studentName);
+
+function renderComments(){
+    const ul = document.getElementById("commentHistory");
+    ul.innerHTML="";
+    student.commentsHistory = student.commentsHistory || [];
+    student.commentsHistory.forEach((c,index)=>{
+        const li = document.createElement("li");
+        li.innerHTML=`<span onclick="editComment(${index})">[${c.datetime}] ${c.text}</span>
+        <button onclick="deleteComment(${index})">Удалить</button>`;
+        ul.appendChild(li);
+    });
+}
+let editingIndex = null;
+
+document.getElementById("addCommentBtn").addEventListener("click", function(){
+    const text = document.getElementById("commentText").value.trim();
+    if(!text) return;
+    const now = new Date().toLocaleString();
+    if(!student.commentsHistory) student.commentsHistory=[];
+    if(editingIndex!==null){
+        student.commentsHistory[editingIndex]={text:text,datetime:now};
+        editingIndex=null;
+    } else {
+        student.commentsHistory.push({text:text,datetime:now});
+    }
+    document.getElementById("commentText").value="";
+    localStorage.setItem(`rating_${user}`, JSON.stringify(rating));
+    renderComments();
+});
+
+function editComment(index){
+    document.getElementById("commentText").value = student.commentsHistory[index].text;
+    editingIndex = index;
+}
+function deleteComment(index){
+    if(confirm("Удалить комментарий?")){
+        student.commentsHistory.splice(index,1);
+        localStorage.setItem(`rating_${user}`, JSON.stringify(rating));
+        renderComments();
+    }
+}
+function goBack(){ window.location.href="index.html"; }
+
+renderComments();
+</script>
+</body>
+</html>
